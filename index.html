@@ -5,9 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>URL Safety Checker</title>
   <style>
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
     body {
       font-family: Arial, sans-serif;
       background: #0f172a;
@@ -24,21 +22,10 @@
       border: 1px solid #334155;
       border-radius: 14px;
       padding: 28px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
     }
-    h1 {
-      margin: 0 0 8px;
-      font-size: 26px;
-    }
-    p.sub {
-      margin: 0 0 20px;
-      color: #94a3b8;
-      font-size: 14px;
-    }
-    .row {
-      display: flex;
-      gap: 10px;
-    }
+    h1 { margin: 0 0 8px; font-size: 26px; }
+    .sub { margin: 0 0 20px; color: #94a3b8; font-size: 14px; }
+    .row { display: flex; gap: 10px; }
     input {
       flex: 1;
       padding: 12px 14px;
@@ -47,10 +34,6 @@
       border: 1px solid #475569;
       background: #0f172a;
       color: #f8fafc;
-      outline: none;
-    }
-    input:focus {
-      border-color: #38bdf8;
     }
     button {
       padding: 12px 18px;
@@ -61,9 +44,6 @@
       background: #0284c7;
       color: #fff;
       cursor: pointer;
-    }
-    button:hover {
-      background: #0369a1;
     }
     .result {
       margin-top: 20px;
@@ -81,55 +61,32 @@
       font-weight: bold;
       margin-bottom: 10px;
     }
-    .low {
-      background: #14532d;
-      color: #86efac;
-    }
-    .medium {
-      background: #713f12;
-      color: #fde047;
-    }
-    .high {
-      background: #7f1d1d;
-      color: #fca5a5;
-    }
-    ul {
-      margin: 8px 0 0 18px;
-      color: #cbd5e1;
-      font-size: 14px;
-    }
-    li {
-      margin-bottom: 6px;
-    }
-    .note {
-      margin-top: 16px;
-      font-size: 12px;
-      color: #94a3b8;
-    }
+    .low { background: #14532d; color: #86efac; }
+    .medium { background: #713f12; color: #fde047; }
+    .high { background: #7f1d1d; color: #fca5a5; }
+    ul { margin: 8px 0 0 18px; color: #cbd5e1; font-size: 14px; }
   </style>
 </head>
 <body>
   <div class="card">
     <h1>URL Safety Checker</h1>
     <p class="sub">Check links for common phishing & formatting red flags before opening.</p>
-
     <div class="row">
-      <input id="urlInput" type="text" placeholder="e.g. https://example.com or http://192.168.1.1/login" />
-      <button type="button" onclick="checkUrl()">Check</button>
+      <input id="urlInput" type="text" placeholder="https://example.com" />
+      <button id="checkBtn" type="button">Check</button>
     </div>
-
     <div id="result" class="result"></div>
-    <div class="note">Note: Client-side heuristic check only (does not query live threat databases).</div>
   </div>
 
   <script>
-    function checkUrl() {
-      const raw = document.getElementById("urlInput").value.trim();
+    function runCheck() {
+      const input = document.getElementById("urlInput");
       const resultBox = document.getElementById("result");
+      const raw = input.value.trim();
       resultBox.style.display = "block";
 
       if (!raw) {
-        resultBox.innerHTML = `<span class="badge medium">Empty Input</span><div>Please enter a URL to analyze.</div>`;
+        resultBox.innerHTML = '<span class="badge medium">Empty Input</span><div>Enter a URL first.</div>';
         return;
       }
 
@@ -137,47 +94,37 @@
       let parsed;
       try {
         parsed = new URL(normalized);
-      } catch {
-        resultBox.innerHTML = `<span class="badge high">Invalid URL</span><div>Could not parse that link format.</div>`;
+      } catch (e) {
+        resultBox.innerHTML = '<span class="badge high">Invalid URL</span><div>Invalid link format.</div>';
         return;
       }
 
       let score = 0;
-      const findings = [];
+      const reasons = [];
       const host = parsed.hostname.toLowerCase();
 
-      if (!/^https:\/\//i.test(raw)) {
-        score += 25;
-        findings.push("Missing HTTPS encryption (plain HTTP or no scheme).");
-      }
-      if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) {
-        score += 35;
-        findings.push("Uses a raw IP address instead of a domain name.");
-      }
-      if (raw.includes("@")) {
-        score += 30;
-        findings.push("Contains '@' symbol, which can obscure the real destination.");
-      }
-      if (raw.length > 75) {
-        score += 15;
-        findings.push("Unusually long URL (" + raw.length + " characters).");
-      }
-      if ((host.match(/\./g) || []).length >= 3) {
-        score += 15;
-        findings.push("Multiple subdomains detected.");
-      }
-      if (["bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd"].includes(host)) {
-        score += 20;
-        findings.push("URL shortener detected — final destination is hidden.");
-      }
-      if (/(login|verify|update|secure|account|bank|free-gift|signin)/i.test(raw)) {
-        score += 20;
-        findings.push("Contains common phishing/credential-harvesting keywords.");
-      }
-      if (raw.includes("-")) {
-        const hyphens = (host.match(/-/g) || []).length;
-        if (hyphens >= 2) {
-          score += 10;
-          findings.push("Multiple hyphens in domain name.");
-        }
-      }
+      if (!/^https:\/\//i.test(raw)) { score += 25; reasons.push("Not using HTTPS."); }
+      if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) { score += 35; reasons.push("Uses IP address."); }
+      if (raw.includes("@")) { score += 30; reasons.push("Contains @ symbol."); }
+      if (raw.length > 75) { score += 15; reasons.push("URL is very long."); }
+      if (["bit.ly", "tinyurl.com", "t.co", "goo.gl"].includes(host)) { score += 20; reasons.push("Shortened URL."); }
+      if (/(login|verify|update|secure|account|bank|free-gift|signin)/i.test(raw)) { score += 20; reasons.push("Suspicious keywords."); }
+
+      score = Math.min(score, 100);
+      let level = "Low Risk", cls = "low";
+      if (score >= 50) { level = "High Risk"; cls = "high"; }
+      else if (score >= 25) { level = "Medium Risk"; cls = "medium"; }
+
+      resultBox.innerHTML =
+        '<span class="badge ' + cls + '">' + level + ' • Score: ' + score + '/100</span>' +
+        '<div><strong>Host:</strong> ' + host + '</div>' +
+        '<ul>' + (reasons.length ? reasons.map(r => '<li>' + r + '</li>').join('') : '<li>No basic red flags found.</li>') + '</ul>';
+    }
+
+    document.getElementById("checkBtn").addEventListener("click", runCheck);
+    document.getElementById("urlInput").addEventListener("keydown", function (e) {
+      if (e.key === "Enter") runCheck();
+    });
+  </script>
+</body>
+</html>
